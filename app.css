@@ -1,0 +1,984 @@
+/* ============================================
+   센서 운동 카운터 - 스타일 v1.1.1
+   운동 탭 내부 grid 레이아웃 (하단 버튼 고정)
+   ============================================ */
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+:root {
+  --bg: #0f1117;
+  --bg-card: #1a1d27;
+  --bg-elevated: #232734;
+  --text: #ffffff;
+  --text-dim: #8a8f9c;
+  --accent: #00d4aa;
+  --accent-dark: #00a085;
+  --danger: #ff4757;
+  --warning: #ffa502;
+  --success: #00d4aa;
+  --border: #2d3142;
+  --safe-area-bottom: env(safe-area-inset-bottom, 0);
+  --safe-area-top: env(safe-area-inset-top, 0);
+  --tabbar-height: 64px;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 16px;
+  overscroll-behavior: none;
+}
+
+/* body를 전체 viewport에 정확히 맞춤 (모바일 주소창 변화 대응) */
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;          /* 폴백 */
+  height: 100dvh;         /* 모던 브라우저: 동적 viewport */
+  padding-top: var(--safe-area-top);
+  overflow: hidden;       /* 외부 스크롤 차단 */
+}
+
+/* 헤더 */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 18px;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  z-index: 50;
+}
+
+.exercise-name {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.status-pill {
+  font-size: 12px;
+  padding: 4px 12px;
+  border-radius: 12px;
+  background: var(--bg-elevated);
+  color: var(--text-dim);
+  transition: all 0.2s;
+}
+
+.status-pill.active {
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+.status-pill.paused {
+  background: var(--warning);
+  color: var(--bg);
+}
+
+/* ============================================
+   화면 전환 - flex 컨테이너
+   ============================================ */
+.screen {
+  display: none;
+  flex: 1;
+  min-height: 0;          /* flex item에서 overflow 작동에 필요 */
+  flex-direction: column;
+}
+
+.screen.active {
+  display: flex;
+}
+
+/* 기록/설정 탭은 자연스럽게 스크롤 (하단 탭바 공간만 확보) */
+#screen-history, #screen-settings {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 14px 16px calc(var(--tabbar-height) + var(--safe-area-bottom) + 12px);
+}
+
+.screen-title {
+  margin: 0 0 16px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+/* ============================================
+   운동 탭 - 내부 flex 레이아웃 (세트 목록만 스크롤)
+   상단 영역(고정) → 세트 목록(스크롤) → 하단 fixed 버튼
+   ============================================ */
+#screen-workout {
+  overflow: hidden;       /* 외부 스크롤 차단 (세트 목록만 내부 스크롤) */
+  /* 하단 fixed 버튼 영역 + 탭바 공간 확보 (JS가 실제 높이로 재조정함) */
+  padding: 10px 16px 220px 16px;
+}
+
+/* 상단 영역들 - 고정 (flex-shrink: 0) */
+.top-config,
+.counter-area,
+.notice,
+.debug-panel {
+  flex-shrink: 0;
+}
+
+/* 상단 운동종목/목표회수 */
+.top-config {
+  background: var(--bg-card);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+
+.config-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 0;
+}
+
+.config-row + .config-row {
+  border-top: 1px solid var(--border);
+  margin-top: 4px;
+  padding-top: 9px;
+}
+
+.config-label {
+  flex: 0 0 auto;
+  font-size: 13px;
+  color: var(--text-dim);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 78px;
+}
+
+.config-meta {
+  font-size: 10px;
+  background: var(--bg-elevated);
+  color: var(--accent);
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+.config-value {
+  color: var(--text);
+  font-weight: 700;
+  margin-left: 4px;
+}
+
+.config-input {
+  flex: 1;
+  padding: 8px 10px;
+  background: var(--bg-elevated);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+select.config-input {
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 12 8'%3E%3Cpath fill='%238a8f9c' d='M6 8L0 0h12z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 28px;
+}
+
+.config-input.range {
+  padding: 0;
+  background: transparent;
+  border: none;
+  height: 28px;
+}
+
+.config-input.range::-webkit-slider-runnable-track {
+  height: 5px;
+  background: var(--bg-elevated);
+  border-radius: 3px;
+}
+
+.config-input.range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  background: var(--accent);
+  border-radius: 50%;
+  margin-top: -7px;
+}
+
+.config-input.range::-moz-range-track {
+  height: 5px;
+  background: var(--bg-elevated);
+  border-radius: 3px;
+}
+
+.config-input.range::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  background: var(--accent);
+  border-radius: 50%;
+  border: none;
+}
+
+/* 종목 세그먼트 버튼 (한 번에 하나만 선택) */
+.exercise-segment {
+  flex: 1;
+  display: flex;
+  gap: 6px;
+}
+
+.segment-btn {
+  flex: 1;
+  padding: 10px 4px;
+  background: var(--bg-elevated);
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.segment-btn.active {
+  background: var(--accent);
+  color: var(--bg);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
+.segment-btn:active {
+  transform: scale(0.96);
+}
+
+/* 세트별 목표 횟수 입력칸 */
+.set-target-input {
+  width: 46px;
+  padding: 6px 4px;
+  background: var(--bg-elevated);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  text-align: center;
+  margin: 0 2px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.set-target-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* ============================================
+   카운터 (작게 - 공간 절약)
+   ============================================ */
+.counter-area {
+  text-align: center;
+  padding: 6px 0 4px;
+}
+
+/* 카운터 행: 센서불빛(좌) + 숫자(중앙) + 초기화버튼(우) */
+.counter-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+/* 센서 감지 불빛 - 하강 감지 순간 켜짐 */
+.sensor-light {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--bg-elevated);
+  border: 2px solid var(--border);
+  transition: all 0.1s;
+  flex-shrink: 0;
+}
+
+.sensor-light.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 16px var(--accent), 0 0 32px rgba(0, 212, 170, 0.5);
+}
+
+.sensor-light.armed {
+  border-color: var(--accent);
+}
+
+/* 횟수 초기화 - 작은 버튼 */
+.btn-count-reset {
+  padding: 8px 10px;
+  background: var(--bg-elevated);
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  font-family: inherit;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+
+.btn-count-reset:active {
+  transform: scale(0.94);
+  background: var(--border);
+}
+
+.counter-number {
+  font-size: 84px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--accent);
+  text-shadow: 0 0 30px rgba(0, 212, 170, 0.3);
+  font-variant-numeric: tabular-nums;
+  transition: transform 0.1s ease-out;
+}
+
+.counter-number.pulse {
+  animation: pulse 0.3s ease-out;
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.15); color: #fff; }
+  100% { transform: scale(1); }
+}
+
+.counter-info {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 6px;
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+.counter-info strong {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.notice {
+  margin: 6px 0;
+  padding: 8px 12px;
+  background: rgba(255, 165, 2, 0.1);
+  border: 1px solid var(--warning);
+  border-radius: 8px;
+  color: var(--warning);
+  font-size: 12px;
+  text-align: center;
+}
+
+/* ============================================
+   세트 목록 - 내부 독립 스크롤 영역 (flex: 1)
+   ============================================ */
+.sets-section {
+  flex: 1;                /* 남은 공간 모두 차지 */
+  min-height: 0;          /* flex item에서 overflow 작동에 필요 */
+  overflow-y: auto;       /* 자체 세로 스크롤 */
+  -webkit-overflow-scrolling: touch;  /* iOS 부드러운 스크롤 */
+  margin: 8px 0 0;
+  padding-bottom: 4px;
+}
+
+.sets-title {
+  font-size: 13px;
+  color: var(--text-dim);
+  margin-bottom: 6px;
+  padding-left: 4px;
+  font-weight: 600;
+  /* 스크롤 시 영역 상단에 sticky 고정 */
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  padding-top: 4px;
+  padding-bottom: 4px;
+  z-index: 2;
+}
+
+.sets-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.set-item {
+  display: flex;
+  align-items: center;
+  background: var(--bg-card);
+  border: 2px solid transparent;
+  border-radius: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+  gap: 10px;
+}
+
+.set-item:active {
+  transform: scale(0.98);
+}
+
+.set-item.selected {
+  border-color: var(--accent);
+  background: rgba(0, 212, 170, 0.08);
+}
+
+.set-item.completed {
+  background: rgba(0, 212, 170, 0.15);
+}
+
+.set-item.completed .set-status {
+  color: var(--success);
+  font-weight: 700;
+}
+
+.set-item.inactive {
+  opacity: 0.4;
+  background: var(--bg-elevated);
+}
+
+.set-item.running {
+  border-color: var(--warning);
+  background: rgba(255, 165, 2, 0.1);
+}
+
+.set-item.running .set-status {
+  color: var(--warning);
+  font-weight: 700;
+}
+
+.set-no {
+  font-weight: 700;
+  font-size: 15px;
+  min-width: 50px;
+}
+
+.set-target {
+  flex: 1;
+  color: var(--text-dim);
+  font-size: 14px;
+}
+
+.set-target .set-count-now {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.set-status {
+  font-size: 12px;
+  color: var(--text-dim);
+  min-width: 50px;
+  text-align: right;
+}
+
+.set-toggle {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  background: var(--bg-elevated);
+  border-radius: 20px;
+  cursor: pointer;
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+
+.set-toggle.on {
+  background: var(--accent);
+}
+
+.set-toggle::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  background: var(--text);
+  border-radius: 50%;
+  transition: transform 0.2s;
+}
+
+.set-toggle.on::after {
+  transform: translateX(16px);
+}
+
+/* ============================================
+   하단 고정 버튼 영역 (fixed - 항상 화면에 표시)
+   ============================================ */
+.bottom-actions {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--tabbar-height) + var(--safe-area-bottom));
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  padding: 10px 16px 8px;
+  z-index: 90;
+}
+
+.controls {
+  display: flex;
+  gap: 10px;
+}
+
+.btn {
+  padding: 14px 16px;
+  border: none;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: inherit;
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.btn-primary.running {
+  background: var(--warning);
+}
+
+.btn-large {
+  flex: 2;
+  font-size: 16px;
+  padding: 16px;
+}
+
+.btn-secondary {
+  background: var(--bg-elevated);
+  color: var(--text);
+  flex: 1;
+}
+
+.btn-danger {
+  background: rgba(255, 71, 87, 0.15);
+  color: var(--danger);
+  border: 2px solid var(--danger);
+  padding: 14px 16px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.btn-danger:active {
+  background: rgba(255, 71, 87, 0.3);
+}
+
+.btn-block {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+}
+
+/* 디버그 패널 (켜진 경우만 표시 - 작게) */
+.debug-panel {
+  margin: 6px 0;
+  padding: 8px;
+  background: var(--bg-card);
+  border-radius: 8px;
+  font-family: ui-monospace, "SF Mono", Monaco, "Cascadia Code", monospace;
+  font-size: 10px;
+  max-height: 90px;
+  overflow-y: auto;
+}
+
+.debug-title {
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 4px;
+  font-size: 11px;
+}
+
+.debug-row {
+  color: var(--text-dim);
+  padding: 1px 0;
+}
+
+.debug-row span {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ============================================
+   터치 탭 - 터치 존(고정) + 세트 목록(스크롤)
+   ============================================ */
+#screen-touch {
+  overflow: hidden;
+  padding: 10px 16px calc(var(--tabbar-height) + var(--safe-area-bottom) + 12px);
+}
+
+#screen-touch .sets-section {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* 터치 존 - 아무 곳이나 터치하면 카운트 */
+.touch-zone {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-card);
+  border: 2px dashed var(--border);
+  border-radius: 16px;
+  padding: 26px 16px 18px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+  min-height: 200px;
+}
+
+.touch-zone:active,
+.touch-zone.tapped {
+  border-color: var(--accent);
+  background: rgba(0, 212, 170, 0.08);
+}
+
+.touch-counter-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;  /* 운동탭 counter-row와 동일 간격 */
+}
+
+.touch-reset-all {
+  flex-shrink: 0;
+  margin-top: 8px;  /* 세트목록과 간격 확보 - 오터치 방지 */
+}
+
+.touch-counter {
+  font-size: 96px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--accent);
+  text-shadow: 0 0 30px rgba(0, 212, 170, 0.3);
+  font-variant-numeric: tabular-nums;
+}
+
+.touch-counter.pulse {
+  animation: pulse 0.3s ease-out;
+}
+
+.touch-info {
+  display: flex;
+  gap: 16px;
+  margin-top: 10px;
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+.touch-info strong {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.touch-hint {
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+@media (max-height: 680px) {
+  .touch-zone { min-height: 160px; padding: 18px 16px 12px; }
+  .touch-counter { font-size: 72px; }
+}
+
+/* ============================================
+   설정 화면
+   ============================================ */
+.setting-group {
+  margin-bottom: 14px;
+  padding: 14px;
+  background: var(--bg-card);
+  border-radius: 12px;
+}
+
+.setting-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.setting-input {
+  width: 100%;
+  padding: 10px;
+  background: var(--bg-elevated);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+input[type="range"].setting-input {
+  padding: 0;
+  background: transparent;
+  border: none;
+  height: 28px;
+}
+
+input[type="range"].setting-input::-webkit-slider-runnable-track {
+  height: 5px;
+  background: var(--bg-elevated);
+  border-radius: 3px;
+}
+
+input[type="range"].setting-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  background: var(--accent);
+  border-radius: 50%;
+  margin-top: -8px;
+}
+
+input[type="range"].setting-input::-moz-range-track {
+  height: 5px;
+  background: var(--bg-elevated);
+  border-radius: 3px;
+}
+
+input[type="range"].setting-input::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  background: var(--accent);
+  border-radius: 50%;
+  border: none;
+}
+
+.setting-hint {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.toggle-group {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.toggle-group .setting-label {
+  margin-bottom: 0;
+}
+
+/* 토글 스위치 (설정 화면용) */
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 46px;
+  height: 26px;
+}
+
+.switch input {
+  display: none;
+}
+
+.slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background: var(--bg-elevated);
+  border-radius: 26px;
+  transition: 0.2s;
+}
+
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 20px;
+  width: 20px;
+  left: 3px;
+  bottom: 3px;
+  background: var(--text);
+  border-radius: 50%;
+  transition: 0.2s;
+}
+
+.switch input:checked + .slider {
+  background: var(--accent);
+}
+
+.switch input:checked + .slider:before {
+  transform: translateX(20px);
+}
+
+/* 기록 화면 */
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* 날짜별 그룹 */
+.history-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.history-date-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 4px 4px 2px;
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 2;
+}
+
+.history-date-label {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.history-date-summary {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.history-item {
+  padding: 12px 14px;
+  background: var(--bg-card);
+  border-radius: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.history-info {
+  flex: 1;
+}
+
+.history-exercise {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.history-meta {
+  color: var(--text-dim);
+  font-size: 11px;
+  margin-top: 3px;
+}
+
+.history-count {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.empty-state {
+  text-align: center;
+  color: var(--text-dim);
+  padding: 40px 0;
+}
+
+/* ============================================
+   하단 탭바 (fixed)
+   ============================================ */
+.tab-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  background: var(--bg-card);
+  border-top: 1px solid var(--border);
+  padding-bottom: var(--safe-area-bottom);
+  z-index: 100;
+  height: calc(var(--tabbar-height) + var(--safe-area-bottom));
+}
+
+.tab-btn {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  padding: 8px 8px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+
+.tab-btn.active {
+  color: var(--accent);
+}
+
+.tab-icon {
+  font-size: 20px;
+}
+
+.tab-label {
+  font-size: 11px;
+  margin-top: 2px;
+  font-weight: 500;
+}
+
+/* ============================================
+   화면 크기 대응 (작은 화면일수록 상단 컴팩트하게)
+   ============================================ */
+@media (max-height: 750px) {
+  /* 일반 모바일 - 카운터 약간 축소 */
+  .counter-number { font-size: 70px; }
+  .counter-area { padding: 4px 0 2px; }
+  .top-config { padding: 8px 12px; margin-bottom: 6px; }
+  .set-item { padding: 8px 12px; }
+}
+
+@media (max-height: 680px) {
+  /* 작은 화면 (iPhone SE 등) */
+  .counter-number { font-size: 60px; }
+  .counter-area { padding: 2px 0; }
+  .counter-info { font-size: 11px; gap: 12px; }
+  .config-row { padding: 4px 0; }
+  .config-row + .config-row { padding-top: 7px; }
+}
+
+@media (max-height: 580px) {
+  /* 매우 작은 화면 (가로 모드 등) */
+  .counter-number { font-size: 48px; }
+  .top-config { padding: 6px 10px; }
+}
+
+@media (min-width: 480px) and (min-height: 800px) {
+  /* 큰 모바일 - 카운터 더 크게 */
+  .counter-number { font-size: 110px; }
+}

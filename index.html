@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#00d4aa">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="운동카운터">
+  <meta name="mobile-web-app-capable" content="yes">
+
+  <title>센서 운동 카운터</title>
+
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+
+  <!-- 헤더: 현재 운동 종목 + 상태 -->
+  <header class="header">
+    <div class="exercise-name" id="exerciseName">스쿼트</div>
+    <div class="status-pill" id="statusPill">대기중</div>
+  </header>
+
+  <!-- ============================================
+       운동 탭 (기본 화면)
+       ============================================ -->
+  <section class="screen active" id="screen-workout">
+
+    <!-- [상단] 운동종목 + 목표회수 -->
+    <div class="top-config">
+      <div class="config-row">
+        <label class="config-label">운동종목</label>
+        <div class="exercise-segment" id="exerciseSegment">
+          <button class="segment-btn" data-exercise="squat">스쿼트</button>
+          <button class="segment-btn" data-exercise="lunge">런지</button>
+          <button class="segment-btn" data-exercise="calfraise">뒷꿈치 올리기</button>
+        </div>
+      </div>
+      <div class="config-row">
+        <label class="config-label">
+          목표 회수 <span class="config-meta">전체 세트 적용</span>
+          <span class="config-value" id="workTargetVal">15</span>회
+        </label>
+        <input type="range" class="config-input range" id="workTarget" min="1" max="100" value="15">
+      </div>
+    </div>
+
+    <!-- [중앙] 카운터: 센서불빛(좌) + 숫자 + 횟수초기화(우) -->
+    <div class="counter-area">
+      <div class="counter-row">
+        <div class="sensor-light" id="sensorLight" title="센서 감지 표시"></div>
+        <div class="counter-number" id="counterNumber">0</div>
+        <button class="btn-count-reset" id="btnCountReset">횟수<br>초기화</button>
+      </div>
+      <div class="counter-info">
+        <span>세트 <strong id="setDisplay">1</strong></span>
+        <span>목표 <strong id="targetDisplay">15</strong></span>
+        <span>시간 <strong id="timeDisplay">00:00</strong></span>
+      </div>
+    </div>
+
+    <!-- 권한/지원 안내 -->
+    <div class="notice" id="notice" hidden></div>
+
+    <!-- [하단] 세트 목록 -->
+    <div class="sets-section">
+      <div class="sets-title">세트 목록</div>
+      <div class="sets-list" id="setsList"><!-- JS로 렌더링 --></div>
+    </div>
+
+    <!-- 디버그 패널 (세트 목록 위쪽으로 이동 - sticky 영역 밖) -->
+    <div class="debug-panel" id="debugPanel" hidden>
+      <div class="debug-title">디버그 정보</div>
+      <div class="debug-row">acc.x: <span id="dbgAx">0</span></div>
+      <div class="debug-row">acc.y: <span id="dbgAy">0</span></div>
+      <div class="debug-row">acc.z: <span id="dbgAz">0</span></div>
+      <div class="debug-row">magnitude: <span id="dbgMag">0</span></div>
+      <div class="debug-row">alpha: <span id="dbgAlpha">0</span></div>
+      <div class="debug-row">beta: <span id="dbgBeta">0</span></div>
+      <div class="debug-row">gamma: <span id="dbgGamma">0</span></div>
+      <div class="debug-row">phase: <span id="dbgPhase">idle</span></div>
+      <div class="debug-row">last count: <span id="dbgLastCount">-</span></div>
+    </div>
+
+    <!-- 하단 고정 버튼 영역 (항상 화면에 표시) -->
+    <div class="bottom-actions">
+      <div class="controls">
+        <button class="btn btn-primary btn-large" id="btnStart">시작</button>
+        <button class="btn btn-secondary" id="btnSaveSet">세트저장</button>
+      </div>
+      <button class="btn btn-danger btn-block" id="btnResetAll">전체세트 초기화</button>
+    </div>
+  </section>
+
+  <!-- ============================================
+       터치 탭 (터치로 카운트)
+       ============================================ -->
+  <section class="screen" id="screen-touch">
+    <!-- 터치 존: 아무 곳이나 터치하면 카운트 -->
+    <div class="touch-zone" id="touchZone">
+      <div class="touch-counter-row">
+        <div class="touch-counter" id="touchCounterNumber">0</div>
+        <button class="btn-count-reset" id="btnTouchCountReset">횟수<br>초기화</button>
+      </div>
+      <div class="touch-info">
+        <span>세트 <strong id="touchSetDisplay">1</strong></span>
+        <span>목표 <strong id="touchTargetDisplay">15</strong></span>
+        <span>시간 <strong id="touchTimeDisplay">00:00</strong></span>
+      </div>
+      <div class="touch-hint">화면을 터치하면 카운트됩니다</div>
+    </div>
+
+    <!-- 세트 목록 (운동 탭과 동일 데이터) -->
+    <div class="sets-section">
+      <div class="sets-title">세트 목록</div>
+      <div class="sets-list" id="setsListTouch"><!-- JS로 렌더링 --></div>
+    </div>
+
+    <!-- 전체세트 초기화 (운동 탭과 동일 동작·디자인) -->
+    <button class="btn btn-danger btn-block touch-reset-all" id="btnResetAllTouch">전체세트 초기화</button>
+  </section>
+
+  <!-- ============================================
+       기록 탭
+       ============================================ -->
+  <section class="screen" id="screen-history">
+    <h2 class="screen-title">운동 기록</h2>
+    <div class="history-list" id="historyList">
+      <div class="empty-state">아직 기록이 없습니다.</div>
+    </div>
+    <button class="btn btn-danger" id="btnClearHistory">전체 기록 삭제</button>
+  </section>
+
+  <!-- ============================================
+       설정 탭 (세부 설정만)
+       ============================================ -->
+  <section class="screen" id="screen-settings">
+    <h2 class="screen-title">설정</h2>
+
+    <div class="setting-group">
+      <label class="setting-label">민감도 <span id="cfgSensitivityVal">5</span></label>
+      <input type="range" class="setting-input" id="cfgSensitivity" min="1" max="10" value="5">
+      <div class="setting-hint">낮을수록 큰 움직임만 카운트, 높을수록 작은 움직임도 카운트</div>
+    </div>
+
+    <div class="setting-group">
+      <label class="setting-label">쿨다운(ms) <span id="cfgCooldownVal">500</span></label>
+      <input type="range" class="setting-input" id="cfgCooldown" min="200" max="2000" step="50" value="500">
+      <div class="setting-hint">한 번 카운트 후 다음 카운트까지 최소 대기시간</div>
+    </div>
+
+    <div class="setting-group toggle-group">
+      <label class="setting-label">소리 피드백</label>
+      <label class="switch"><input type="checkbox" id="cfgSound" checked><span class="slider"></span></label>
+    </div>
+
+    <div class="setting-group toggle-group">
+      <label class="setting-label">진동 피드백</label>
+      <label class="switch"><input type="checkbox" id="cfgVibrate" checked><span class="slider"></span></label>
+    </div>
+
+    <div class="setting-group toggle-group">
+      <label class="setting-label">디버그 모드</label>
+      <label class="switch"><input type="checkbox" id="cfgDebug"><span class="slider"></span></label>
+    </div>
+  </section>
+
+  <!-- 하단 탭 메뉴 -->
+  <nav class="tab-bar">
+    <button class="tab-btn active" data-screen="workout">
+      <div class="tab-icon">💪</div>
+      <div class="tab-label">운동</div>
+    </button>
+    <button class="tab-btn" data-screen="touch">
+      <div class="tab-icon">👆</div>
+      <div class="tab-label">터치</div>
+    </button>
+    <button class="tab-btn" data-screen="history">
+      <div class="tab-icon">📊</div>
+      <div class="tab-label">기록</div>
+    </button>
+    <button class="tab-btn" data-screen="settings">
+      <div class="tab-icon">⚙️</div>
+      <div class="tab-label">설정</div>
+    </button>
+  </nav>
+
+  <script src="./app.js"></script>
+</body>
+</html>

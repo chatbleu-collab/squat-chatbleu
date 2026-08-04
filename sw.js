@@ -3,7 +3,7 @@
 // 캐시 버전 변경으로 새 파일 자동 갱신
 // ============================================
 
-const CACHE_VERSION = 'v1.4.0';
+const CACHE_VERSION = 'v1.5.0';
 const CACHE_NAME = `exercise-counter-${CACHE_VERSION}`;
 
 const CACHE_FILES = [

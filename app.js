@@ -80,6 +80,12 @@ const state = {
   // ---- 하강 감지 전용 필드 (v1.1.7) ----
   gravity: { x: 0, y: 0, z: 0 },  // 저역 필터로 추정한 중력 벡터
   smoothedDown: 0,                 // 중력 방향으로의 선형 가속도 정사영(스무딩)
+  // ---- 10cm 변위 판정 (v1.5) ----
+  dispVel: 0,        // 상하 속도 적분값 (m/s)
+  disp: 0,           // 상하 변위 적분값 (m, + = 아래)
+  lastMotionT: 0,    // 직전 motion 이벤트 시각
+  latMag: 0,         // 좌우(중력축 직교) 가속도 크기
+  faceForward: true, // 화면이 정면(수직)을 향하는지
   // -------------------------------------
   lastMotion: { x: 0, y: 0, z: 0, mag: 0 },
   lastOrientation: { alpha: 0, beta: 0, gamma: 0 },
@@ -328,6 +334,28 @@ function onDeviceMotion(e) {
   const totalMag = Math.sqrt(lx * lx + ly * ly + lz * lz);
   state.smoothedAccel = state.smoothedAccel * (1 - smoothAlpha) + totalMag * smoothAlpha;
 
+  // [6단계] 좌우(중력축과 직교) 성분 크기 = 전체² - 상하² (v1.5)
+  state.latMag = Math.sqrt(Math.max(0, totalMag * totalMag - downComponent * downComponent));
+
+  // [7단계] 화면 방향 판정 (v1.5)
+  // z축 = 화면에 수직. 화면이 정면(사용자 쪽)을 보면 z축이 수평 → |gz|가 작다.
+  // 화면이 하늘을 보면 z축이 중력과 나란함 → |gz|가 크다.
+  state.faceForward = gMag > 0.1 && Math.abs(state.gravity.z) / gMag < 0.5;
+
+  // [8단계] 상하 변위 적분 (v1.5) — 10cm 이상 이동만 인정
+  const tNow = (typeof e.timeStamp === 'number' && e.timeStamp > 0) ? e.timeStamp : performance.now();
+  let dt = state.lastMotionT ? (tNow - state.lastMotionT) / 1000 : 0;
+  state.lastMotionT = tNow;
+  if (dt < 0 || dt > 0.2) dt = 0;  // 이벤트 끊김/탭 전환 시 적분 오염 방지
+  if (Math.abs(state.smoothedDown) < 0.4 && state.detectPhase === 'rest') {
+    // 정지 상태 = 초기 위치 → 드리프트 리셋 (미세 움직임 무시)
+    state.dispVel = 0; state.disp = 0;
+  } else if (dt) {
+    state.dispVel += state.smoothedDown * dt;
+    state.disp += state.dispVel * dt;
+    if (Math.abs(state.disp) > 1.5) { state.dispVel = 0; state.disp = 0; }  // 적분 폭주 방어
+  }
+
   // 디버그용 마지막 값 저장 (mag 필드에 하강 정사영값을 넣어 디버그 패널에서 확인 가능)
   state.lastMotion = { x: lx, y: ly, z: lz, mag: state.smoothedDown };
 
@@ -360,9 +388,19 @@ function processCountLogic() {
   const returnThreshold = downThreshold * 0.3;
   // 최소 하강 지속시간 - 순간 충격 노이즈 필터 (80ms)
   const MIN_DESCEND_MS = 80;
+  // 최소 상하 이동 거리 (v1.5) - 초기 위치 근처 미세 움직임 무시
+  const MIN_DISP_M = 0.10;
 
   const now = Date.now();
   const downAccel = state.smoothedDown;
+
+  // [v1.5] 화면이 정면일 때 좌우 감지 비활성:
+  // 좌우 성분이 상하 성분보다 크면 좌우 움직임으로 보고 무시 + 상태 리셋
+  if (state.faceForward && state.latMag > Math.abs(downAccel) * 1.5) {
+    if (state.detectPhase !== 'rest') { state.detectPhase = 'rest'; updatePhaseUI('rest'); }
+    state.dispVel = 0; state.disp = 0;
+    return;
+  }
 
   if (state.detectPhase === 'rest') {
     // [1단계] 하강 후보 감지 (상승=음수는 절대 안 걸림)
@@ -376,15 +414,17 @@ function processCountLogic() {
     // [2단계] 지속시간 검증 후 카운트 (한 하강당 1회만)
     if (!state.descendCounted && (now - state.activeEnteredAt) >= MIN_DESCEND_MS) {
       // 여전히 하강 중인지 재확인 (임계값의 70% 이상 유지)
-      if (downAccel > downThreshold * 0.7) {
+      // + [v1.5] 실제 상하 이동 거리가 10cm 이상일 때만 카운트
+      if (Math.abs(state.disp) >= MIN_DISP_M) {
+        // 실제 상하 이동이 10cm 이상 → 카운트
         const sinceLast = now - state.lastCountTime;
         if (sinceLast >= state.config.cooldown) {
           incrementCount();
           state.lastCountTime = now;
         }
         state.descendCounted = true;
-      } else {
-        // 지속시간 내에 하강이 사라짐 = 노이즈였음 → 리셋
+      } else if (downAccel <= downThreshold * 0.7) {
+        // 하강이 사라졌는데 이동거리도 10cm 미만 = 노이즈/미세 움직임 → 리셋
         state.detectPhase = 'rest';
         updatePhaseUI('rest');
         return;
@@ -545,6 +585,8 @@ async function startWorkout() {
   state.startTime = Date.now() - state.elapsedMs;
   state.detectPhase = 'rest';
   state.lastCountTime = 0;
+  // 시작 시점을 초기 위치로 삼아 변위 적분 리셋 (v1.5)
+  state.dispVel = 0; state.disp = 0; state.lastMotionT = 0;
 
   ui.btnStart.textContent = '일시정지';
   ui.btnStart.classList.add('running');
@@ -885,7 +927,10 @@ function updateDebugPanel() {
   ui.dbgAx.textContent = state.lastMotion.x.toFixed(2);
   ui.dbgAy.textContent = state.lastMotion.y.toFixed(2);
   ui.dbgAz.textContent = state.lastMotion.z.toFixed(2);
-  ui.dbgMag.textContent = state.lastMotion.mag.toFixed(2);
+  // 하강가속도 / 이동거리(cm) / 화면방향 — 10cm 판정 확인용 (v1.5)
+  ui.dbgMag.textContent = state.lastMotion.mag.toFixed(2) +
+    ' | ' + (state.disp * 100).toFixed(1) + 'cm' +
+    ' | ' + (state.faceForward ? '정면(상하만)' : '눕힘');
   ui.dbgAlpha.textContent = state.lastOrientation.alpha.toFixed(1);
   ui.dbgBeta.textContent = state.lastOrientation.beta.toFixed(1);
   ui.dbgGamma.textContent = state.lastOrientation.gamma.toFixed(1);
@@ -1227,13 +1272,30 @@ function adjustWorkoutBottomPadding() {
 // 서비스 워커 등록
 // ----------------------------------------
 function registerServiceWorker() {
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js')
-        .then((reg) => console.log('SW 등록 성공:', reg.scope))
-        .catch((err) => console.warn('SW 등록 실패:', err));
-    });
-  }
+  if (!('serviceWorker' in navigator)) return;
+
+  // 새 SW가 활성화(controller 교체)되면 1회만 자동 새로고침
+  // (최초 설치는 controller가 없었으므로 새로고침하지 않음)
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloading) return;
+    reloading = true;
+    location.reload();
+  });
+
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then((reg) => {
+        console.log('SW 등록 성공:', reg.scope);
+        reg.update();
+        // 앱이 다시 보일 때마다 업데이트 확인
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) reg.update();
+        });
+      })
+      .catch((err) => console.warn('SW 등록 실패:', err));
+  });
 }
 
 // ----------------------------------------

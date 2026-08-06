@@ -750,6 +750,17 @@ function releaseWakeLock() {
 }
 
 // ----------------------------------------
+// 지금까지 실제로 실행한 총 횟수 (모든 세트 합계)
+function calcDoneCount() {
+  return state.sets.reduce((sum, set) => {
+    if (isLunge()) {
+      const sub = ensureSub(set);
+      return sum + (sub.L.count || 0) + (sub.R.count || 0);
+    }
+    return sum + (set.count || 0);
+  }, 0);
+}
+
 // UI 렌더링 - 세트 목록
 // ----------------------------------------
 function renderSetsList() {
@@ -813,20 +824,14 @@ function renderSetsList() {
   }, 0);
 
   // 실제로 실행한 횟수 합계
-  const doneCount = state.sets.reduce((sum, set) => {
-    if (isLunge()) {
-      const sub = ensureSub(set);
-      return sum + (sub.L.count || 0) + (sub.R.count || 0);
-    }
-    return sum + (set.count || 0);
-  }, 0);
+  const doneCount = calcDoneCount();
 
   const totalHtml = `
       <div class="set-total">
         <div class="set-no">총</div>
         <div class="set-target"><span class="set-count-now">${totalCount}</span>회</div>
         <div class="set-no done-label">실행한 횟수</div>
-        <div class="set-target"><span class="set-count-now">${doneCount}</span>회</div>
+        <div class="set-target"><span class="set-count-now done-count">${doneCount}</span>회</div>
       </div>
     `;
 
@@ -930,10 +935,14 @@ function updateCurrentSetInList() {
   const set = state.sets[state.currentSetIndex];
   const sideSel = isLunge() ? `[data-side="${state.currentSide}"]` : '';
   const count = isLunge() ? ensureSub(set)[state.currentSide].count : set.count;
+  const done = calcDoneCount();
   [ui.setsList, ui.setsListTouch].forEach((listEl) => {
     if (!listEl) return;
     const el = listEl.querySelector(`.set-item[data-index="${state.currentSetIndex}"]${sideSel} .set-count-now`);
     if (el) el.textContent = count;
+    // 횟수 1회 증가 시 '실행한 횟수'도 즉시 반영 (운동탭/터치탭 공통)
+    const doneEl = listEl.querySelector('.set-total .done-count');
+    if (doneEl) doneEl.textContent = done;
   });
 }
 
@@ -1262,30 +1271,41 @@ function resetCurrentCount() {
   hideNotice();
 }
 
-// 세트 목록의 남는 세로 공간을 1~6세트 행이 균등하게 나눠 갖도록 높이 보정
+// 세트 행 높이 한계값 (CSS px)
+// CSS 규격상 1px = 1/96inch ≒ 0.265mm
+//  - MIN 36px ≒ 9.5mm  : 글자/입력칸이 잘리지 않는 최소 높이
+//  - MAX 44px ≒ 11.6mm : 기존(최대 약 57px ≒ 15mm) 대비 약 3.4mm 축소
+// 세로 해상도가 가장 짧은 기기(iPhone SE 568px)부터
+// 대형 안드로이드(갤럭시 S26 Ultra 등 950~1000px+)까지
+// 합계행 + 1~6세트가 항상 화면 안에 들어오도록 균등 분배 후 이 범위로 clamp.
+const SET_ROW_MIN_H = 36;
+const SET_ROW_MAX_H = 44;
+
+// 세트 목록의 세로 공간을 1~6세트 행이 균등하게 나눠 갖도록 높이 보정
+// (공간이 남으면 확대, 모자라면 축소 → 6세트까지 항상 노출)
 function fitSetRows() {
-  try {
-    const list = ui.setsList;
-    if (!list) return;
-    const section = list.parentElement;
-    const title = section && section.querySelector('.sets-title');
-    if (!section || !title || !section.clientHeight) return;
+  [ui.setsList, ui.setsListTouch].forEach((list) => {
+    try {
+      if (!list) return;
+      const section = list.parentElement;
+      const title = section && section.querySelector('.sets-title');
+      if (!section || !title || !section.clientHeight) return;
 
-    const rows = Array.from(list.querySelectorAll('.set-item'));
-    if (!rows.length) return;
-    rows.forEach((r) => { r.style.height = ''; });
+      const rows = Array.from(list.querySelectorAll('.set-item'));
+      if (!rows.length) return;
+      rows.forEach((r) => { r.style.height = ''; });
 
-    const kids = Array.from(list.children);
-    const GAP = 4;
-    const contentH = kids.reduce((s, el) => s + el.offsetHeight, 0) + GAP * (kids.length - 1);
-    const avail = section.clientHeight - title.offsetHeight - 8;  // 제목 여백 + 하단 여백
-    const free = avail - contentH;
-    if (free <= 2) return;
+      const GAP = 4;
+      const totalRow = list.querySelector('.set-total');
+      const totalH = totalRow ? totalRow.offsetHeight : 0;
+      const gaps = GAP * (Math.max(list.children.length, 1) - 1);
+      const avail = section.clientHeight - title.offsetHeight - 8;  // 제목 여백 + 하단 여백
 
-    const add = Math.floor(free / rows.length);
-    if (add <= 0) return;
-    rows.forEach((r) => { r.style.height = (r.offsetHeight + add) + 'px'; });
-  } catch (e) { /* 레이아웃 보정 실패 시 기본 높이 유지 */ }
+      const per = Math.floor((avail - totalH - gaps) / rows.length);
+      const h = Math.max(SET_ROW_MIN_H, Math.min(SET_ROW_MAX_H, per));
+      rows.forEach((r) => { r.style.height = h + 'px'; });
+    } catch (e) { /* 레이아웃 보정 실패 시 기본 높이 유지 */ }
+  });
 }
 
 // ----------------------------------------
@@ -1329,11 +1349,11 @@ function adjustWorkoutBottomPadding() {
   const ba = document.querySelector('.bottom-actions');
   const screen = document.getElementById('screen-workout');
   if (!ba || !screen) return;
-  // 안전영역 + 탭바 + bottom-actions 실제 높이 + 여유 20px
-  const safeBottom = parseInt(
-    getComputedStyle(document.documentElement).getPropertyValue('--safe-area-bottom') || '0'
-  ) || 0;
-  const totalBottom = ba.offsetHeight + safeBottom + 20;
+  // 탭바(안전영역 포함) + bottom-actions 실제 높이 + 여유 12px
+  // .tab-bar 높이에 이미 safe-area-bottom이 포함되어 있으므로 중복 계산하지 않음
+  const tabbar = document.querySelector('.tab-bar');
+  const tabbarH = tabbar ? tabbar.offsetHeight : 64;
+  const totalBottom = tabbarH + ba.offsetHeight + 12;
   screen.style.paddingBottom = `${totalBottom}px`;
   requestAnimationFrame(fitSetRows);   // 여백 변경 후 세트 행 높이 재보정
 }

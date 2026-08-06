@@ -266,7 +266,7 @@ select.config-input {
 /* 세트별 목표 횟수 입력칸 */
 .set-target-input {
   width: 46px;
-  padding: 6px 4px;
+  padding: 3px 4px;
   background: var(--bg-elevated);
   color: var(--text);
   border: 1px solid var(--border);
@@ -401,24 +401,24 @@ select.config-input {
 }
 
 .sets-title {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--text-dim);
-  margin-bottom: 6px;
+  margin-bottom: 4px;
   padding-left: 4px;
   font-weight: 600;
   /* 스크롤 시 영역 상단에 sticky 고정 */
   position: sticky;
   top: 0;
   background: var(--bg);
-  padding-top: 4px;
-  padding-bottom: 4px;
+  padding-top: 2px;
+  padding-bottom: 3px;
   z-index: 2;
 }
 
 .sets-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .set-item {
@@ -427,7 +427,7 @@ select.config-input {
   background: var(--bg-card);
   border: 2px solid transparent;
   border-radius: 10px;
-  padding: 10px 12px;
+  padding: 6px 12px;
   cursor: pointer;
   transition: all 0.15s;
   gap: 10px;
@@ -474,7 +474,7 @@ select.config-input {
   background: var(--bg-elevated);
   border: 2px solid var(--border);
   border-radius: 10px;
-  padding: 10px 12px;
+  padding: 6px 12px;
 }
 
 .set-no {
@@ -978,12 +978,12 @@ input[type="range"].setting-input::-moz-range-thumb {
 /* ============================================
    화면 크기 대응 (작은 화면일수록 상단 컴팩트하게)
    ============================================ */
-@media (max-height: 750px) {
+@media (max-height: 820px) {
   /* 일반 모바일 - 카운터 약간 축소 */
   .counter-number { font-size: 70px; }
   .counter-area { padding: 4px 0 2px; }
   .top-config { padding: 8px 12px; margin-bottom: 6px; }
-  .set-item, .set-total { padding: 8px 12px; }
+  .set-item, .set-total { padding: 5px 12px; }
 }
 
 @media (max-height: 680px) {

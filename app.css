@@ -396,6 +396,8 @@ select.config-input {
   min-height: 0;          /* flex item에서 overflow 작동에 필요 */
   overflow-y: auto;       /* 자체 세로 스크롤 */
   -webkit-overflow-scrolling: touch;  /* iOS 부드러운 스크롤 */
+  display: flex;
+  flex-direction: column;
   margin: 8px 0 0;
   padding-bottom: 4px;
 }
@@ -419,7 +421,13 @@ select.config-input {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  flex: 1 0 auto;         /* 목록이 남는 세로 공간까지 차지 */
+  min-height: 0;
 }
+
+/* 총 개수 행은 고정, 1~6세트 행이 남는 공간을 균등 분배 */
+.set-total { flex: 0 0 auto; }
+.set-item { flex: 1 0 auto; }
 
 .set-item {
   display: flex;

@@ -805,7 +805,7 @@ function renderSetsList() {
       : buildRow(set, i, null)                          // 그 외: 기존 1행
   ).join('');
 
-  // 1세트 위: 활성 세트들의 목표 횟수(점진 증가분) 합계
+  // 1세트 위: 지금까지 입력된 전체 세트의 합계 (세트 행과 동일 폰트/크기)
   const totalCount = state.sets.reduce((sum, set) => {
     if (!set.active) return sum;
     const t = Number(set.target) || 0;
@@ -823,6 +823,9 @@ function renderSetsList() {
 
   ui.setsList.innerHTML = html;
   if (ui.setsListTouch) ui.setsListTouch.innerHTML = html;
+
+  // 남는 세로 공간만큼 세트 행 높이 확대
+  requestAnimationFrame(fitSetRows);
 
   // 이벤트 바인딩 - 양쪽 목록에 동일 적용
   [ui.setsList, ui.setsListTouch].forEach((listEl) => {
@@ -1161,7 +1164,7 @@ function bindEvents() {
   ui.btnTouchCountReset.addEventListener('pointerdown', (e) => e.stopPropagation());
   ui.btnTouchCountReset.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (confirm('현재 횟수를 0으로 초기화할까요?')) resetCurrentCount();
+    resetCurrentCount();
   });
 
   // 전체세트 초기화 - 터치탭 (운동탭과 동일 함수, confirm 내장)
@@ -1225,25 +1228,53 @@ function bindEvents() {
 // 현재 세트 횟수만 0으로 초기화 (다른 세트·기록 영향 없음)
 // ----------------------------------------
 function resetCurrentCount() {
+  // 전체 삭제가 아니라 1회씩 감소 (오카운트 보정용)
   const set = state.sets[state.currentSetIndex];
+  const target = Number(set.target) || 0;
+  let now;
   if (isLunge()) {
     const sub = ensureSub(set)[state.currentSide];
-    sub.count = 0;
-    sub.completed = false;
-    set.completed = false;  // 세트 완료 상태도 해제 (한쪽이 리셋되므로)
+    sub.count = Math.max(0, (sub.count || 0) - 1);
+    now = sub.count;
+    sub.completed = now >= target;
+    const both = ensureSub(set);
+    set.completed = both.L.completed && both.R.completed;
   } else {
-    set.count = 0;
-    set.completed = false;
+    set.count = Math.max(0, (set.count || 0) - 1);
+    now = set.count;
+    set.completed = now >= target;
   }
-  set.durationMs = 0;
-  state.elapsedMs = 0;
-  ui.counterNumber.textContent = '0';
-  ui.timeDisplay.textContent = '00:00';
-  if (ui.touchCounterNumber) ui.touchCounterNumber.textContent = '0';
-  if (ui.touchTimeDisplay) ui.touchTimeDisplay.textContent = '00:00';
+  ui.counterNumber.textContent = String(now);
+  if (ui.touchCounterNumber) ui.touchCounterNumber.textContent = String(now);
   saveWorkState();
   renderSetsList();
   hideNotice();
+}
+
+// 세트 목록의 남는 세로 공간을 1~6세트 행이 균등하게 나눠 갖도록 높이 보정
+function fitSetRows() {
+  try {
+    const list = ui.setsList;
+    if (!list) return;
+    const section = list.parentElement;
+    const title = section && section.querySelector('.sets-title');
+    if (!section || !title || !section.clientHeight) return;
+
+    const rows = Array.from(list.querySelectorAll('.set-item'));
+    if (!rows.length) return;
+    rows.forEach((r) => { r.style.height = ''; });
+
+    const kids = Array.from(list.children);
+    const GAP = 4;
+    const contentH = kids.reduce((s, el) => s + el.offsetHeight, 0) + GAP * (kids.length - 1);
+    const avail = section.clientHeight - title.offsetHeight - 8;  // 제목 여백 + 하단 여백
+    const free = avail - contentH;
+    if (free <= 2) return;
+
+    const add = Math.floor(free / rows.length);
+    if (add <= 0) return;
+    rows.forEach((r) => { r.style.height = (r.offsetHeight + add) + 'px'; });
+  } catch (e) { /* 레이아웃 보정 실패 시 기본 높이 유지 */ }
 }
 
 // ----------------------------------------
@@ -1293,6 +1324,7 @@ function adjustWorkoutBottomPadding() {
   ) || 0;
   const totalBottom = ba.offsetHeight + safeBottom + 20;
   screen.style.paddingBottom = `${totalBottom}px`;
+  requestAnimationFrame(fitSetRows);   // 여백 변경 후 세트 행 높이 재보정
 }
 
 // ----------------------------------------
@@ -1341,6 +1373,7 @@ function init() {
   // 운동탭 하단 padding 동적 조정 (초기 + 변화 감지)
   adjustWorkoutBottomPadding();
   window.addEventListener('resize', adjustWorkoutBottomPadding);
+  window.addEventListener('resize', () => requestAnimationFrame(fitSetRows));
   window.addEventListener('orientationchange', adjustWorkoutBottomPadding);
   // .bottom-actions 자체 크기 변화 감지 (안내문구 표시/숨김, 폰트 등)
   if ('ResizeObserver' in window) {

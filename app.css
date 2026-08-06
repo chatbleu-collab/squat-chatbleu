@@ -421,13 +421,13 @@ select.config-input {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  flex: 1 0 auto;         /* 목록이 남는 세로 공간까지 차지 */
+  flex: 1 0 auto;
   min-height: 0;
 }
 
 /* 총 개수 행은 고정, 1~6세트 행이 남는 공간을 균등 분배 */
 .set-total { flex: 0 0 auto; }
-.set-item { flex: 1 0 auto; }
+.set-item  { flex: 1 0 auto; }
 
 .set-item {
   display: flex;
@@ -612,12 +612,12 @@ select.config-input {
 
 /* 하단 1줄 배치용 컴팩트 버튼 */
 .controls .btn { padding: 12px 8px; }
-.controls .btn-large { flex: 1.05; font-size: 16px; padding: 12px 8px; }
+.controls .btn-large { flex: 1.4; font-size: 16px; padding: 12px 8px; }
 .controls .btn-secondary { flex: 1; font-size: 14px; }
 .btn-danger.btn-compact {
-  flex: 1.35;
-  font-size: 13px;
-  padding: 12px 6px;
+  flex: 1;
+  font-size: 12px;
+  padding: 12px 4px;
   white-space: nowrap;
 }
 
@@ -1014,7 +1014,7 @@ input[type="range"].setting-input::-moz-range-thumb {
   .controls { gap: 6px; }
   .controls .btn-large { font-size: 15px; }
   .controls .btn-secondary { font-size: 13px; }
-  .btn-danger.btn-compact { font-size: 12px; padding: 12px 4px; }
+  .btn-danger.btn-compact { font-size: 11px; padding: 12px 2px; }
 }
 
 @media (min-width: 480px) and (min-height: 800px) {

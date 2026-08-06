@@ -466,6 +466,17 @@ select.config-input {
   font-weight: 700;
 }
 
+/* 세트 목록 맨 위 - 전체 합계 행 (세트 행과 동일 폰트/크기) */
+.set-total {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg-elevated);
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
 .set-no {
   font-weight: 700;
   font-size: 15px;
@@ -531,13 +542,14 @@ select.config-input {
   bottom: calc(var(--tabbar-height) + var(--safe-area-bottom));
   background: var(--bg);
   border-top: 1px solid var(--border);
-  padding: 10px 16px 8px;
+  padding: 8px 14px 6px;
   z-index: 90;
 }
 
 .controls {
   display: flex;
-  gap: 10px;
+  gap: 8px;
+  align-items: stretch;
 }
 
 .btn {
@@ -588,6 +600,17 @@ select.config-input {
   padding: 14px 16px;
   font-size: 15px;
   font-weight: 700;
+}
+
+/* 하단 1줄 배치용 컴팩트 버튼 */
+.controls .btn { padding: 12px 8px; }
+.controls .btn-large { flex: 1.05; font-size: 16px; padding: 12px 8px; }
+.controls .btn-secondary { flex: 1; font-size: 14px; }
+.btn-danger.btn-compact {
+  flex: 1.35;
+  font-size: 13px;
+  padding: 12px 6px;
+  white-space: nowrap;
 }
 
 .btn-danger:active {
@@ -960,7 +983,7 @@ input[type="range"].setting-input::-moz-range-thumb {
   .counter-number { font-size: 70px; }
   .counter-area { padding: 4px 0 2px; }
   .top-config { padding: 8px 12px; margin-bottom: 6px; }
-  .set-item { padding: 8px 12px; }
+  .set-item, .set-total { padding: 8px 12px; }
 }
 
 @media (max-height: 680px) {
@@ -976,6 +999,14 @@ input[type="range"].setting-input::-moz-range-thumb {
   /* 매우 작은 화면 (가로 모드 등) */
   .counter-number { font-size: 48px; }
   .top-config { padding: 6px 10px; }
+}
+
+/* 좁은 화면: 하단 1줄 버튼 글자 축소로 줄바꿈/넘침 방지 */
+@media (max-width: 360px) {
+  .controls { gap: 6px; }
+  .controls .btn-large { font-size: 15px; }
+  .controls .btn-secondary { font-size: 13px; }
+  .btn-danger.btn-compact { font-size: 12px; padding: 12px 4px; }
 }
 
 @media (min-width: 480px) and (min-height: 800px) {

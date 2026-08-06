@@ -799,11 +799,29 @@ function renderSetsList() {
     `;
   };
 
-  const html = state.sets.map((set, i) =>
+  const rowsHtml = state.sets.map((set, i) =>
     isLunge()
       ? buildRow(set, i, 'L') + buildRow(set, i, 'R')  // 런지: 좌/우 2행
       : buildRow(set, i, null)                          // 그 외: 기존 1행
   ).join('');
+
+  // 1세트 위: 지금까지 입력된 전체 세트의 합계 (세트 행과 동일 폰트/크기)
+  const totalCount = state.sets.reduce((sum, set) => {
+    if (isLunge()) {
+      const sub = ensureSub(set);
+      return sum + (sub.L.count || 0) + (sub.R.count || 0);
+    }
+    return sum + (set.count || 0);
+  }, 0);
+
+  const totalHtml = `
+      <div class="set-total">
+        <div class="set-no">총 개수</div>
+        <div class="set-target"><span class="set-count-now">${totalCount}</span>회</div>
+      </div>
+    `;
+
+  const html = totalHtml + rowsHtml;
 
   ui.setsList.innerHTML = html;
   if (ui.setsListTouch) ui.setsListTouch.innerHTML = html;

@@ -812,10 +812,21 @@ function renderSetsList() {
     return sum + (isLunge() ? t * 2 : t);   // 런지는 좌/우 각각 수행
   }, 0);
 
+  // 실제로 실행한 횟수 합계
+  const doneCount = state.sets.reduce((sum, set) => {
+    if (isLunge()) {
+      const sub = ensureSub(set);
+      return sum + (sub.L.count || 0) + (sub.R.count || 0);
+    }
+    return sum + (set.count || 0);
+  }, 0);
+
   const totalHtml = `
       <div class="set-total">
-        <div class="set-no">총 개수</div>
+        <div class="set-no">총</div>
         <div class="set-target"><span class="set-count-now">${totalCount}</span>회</div>
+        <div class="set-no done-label">실행한 횟수</div>
+        <div class="set-target"><span class="set-count-now">${doneCount}</span>회</div>
       </div>
     `;
 

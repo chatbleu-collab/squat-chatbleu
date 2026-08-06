@@ -474,6 +474,10 @@ select.config-input {
   font-weight: 700;
 }
 
+/* 합계 행 내부: 라벨/값이 왼쪽부터 붙도록 */
+.set-total .set-target { flex: 0 0 auto; }
+.set-total .done-label { min-width: auto; margin-left: 10px; }
+
 /* 세트 목록 맨 위 - 전체 합계 행 (세트 행과 동일 폰트/크기) */
 .set-total {
   display: flex;

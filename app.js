@@ -49,6 +49,15 @@ function createDefaultSets() {
 // 런지 좌/우 헬퍼
 // ----------------------------------------
 function isLunge() { return state.config.exercise === 'lunge'; }
+// 1세트 기준 점진 증가: 2세트부터 1회씩 증가 (예: 15 → 16,17,18,19,20)
+function applyProgressiveTargets(base) {
+  const b = parseInt(base);
+  if (!b || b < 1) return;
+  state.sets.forEach((s, i) => {
+    s.target = Math.min(999, b + i);
+  });
+}
+
 // 세트에 좌/우 진행 데이터 보장 (구버전 저장 데이터 호환 - 없으면 생성)
 function ensureSub(set) {
   if (!set.sub) set.sub = { L: { count: 0, completed: false }, R: { count: 0, completed: false } };
@@ -835,6 +844,8 @@ function renderSetsList() {
         }
         state.sets[idx].target = num;
         el.value = num;
+        // 1세트 변경 시 2~6세트 점진 증가
+        if (idx === 0) applyProgressiveTargets(num);
         saveWorkState();
         // 현재 세트면 상단 목표 표시도 갱신
         if (idx === state.currentSetIndex) updateCurrentSetInfo();
@@ -1109,11 +1120,11 @@ function bindEvents() {
     });
   });
 
-  // 운동탭 상단: 목표 회수 (모든 세트에 동일 적용)
+  // 운동탭 상단: 목표 회수 (1세트 기준, 2세트부터 1회씩 점진 증가)
   ui.workTarget.addEventListener('input', () => {
     const v = parseInt(ui.workTarget.value);
     ui.workTargetVal.textContent = v;
-    state.sets.forEach((s) => { s.target = v; });
+    applyProgressiveTargets(v);
     saveWorkState();
     renderSetsList();
     updateCurrentSetInfo();

@@ -2,7 +2,7 @@
 
 ## 안드로이드 앱 (코틀린)
 
-**설치:** [최신 APK 내려받기](https://github.com/chatbleu-collab/squat-chatbleu/releases/latest/download/squat-counter.apk)
+**설치:** [최신 APK 내려받기](https://drive.google.com/file/d/1K1nDniRUaYIepG7rPJss9KMtPjbZ-FHb/view)
 
 1. 폰에서 위 링크를 눌러 내려받고 설치합니다. (처음 한 번 "이 출처의 앱 설치 허용"이 필요합니다)
 2. 새 버전이 나오면 앱을 켤 때 알려줍니다. "업데이트"를 누르면 됩니다. 운동 기록은 남습니다.

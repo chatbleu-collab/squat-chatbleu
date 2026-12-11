@@ -24,6 +24,7 @@ class Controller(private val activity: MainActivity) : Effects {
     var update by mutableStateOf<Update?>(null)
     var updating by mutableStateOf(false); private set
     var updateMessage by mutableStateOf<String?>(null); private set
+    var reblock by mutableStateOf(Updater.reblockDue(activity)); private set
     val version = Updater.currentVersion(activity)
 
     // 화면 상태는 session이 바뀔 때마다 따라간다
@@ -81,7 +82,7 @@ class Controller(private val activity: MainActivity) : Effects {
 
     fun checkUpdate(manual: Boolean) {
         if (manual) updateMessage = "확인 중…"
-        Updater.check(activity) { found, ok ->
+        Updater.check(activity, force = manual) { found, ok ->
             update = found
             if (manual) updateMessage = when {
                 !ok -> "확인하지 못했습니다. 인터넷을 확인해 주세요."
@@ -92,14 +93,22 @@ class Controller(private val activity: MainActivity) : Effects {
     }
 
     fun installUpdate() {
-        val u = update ?: return
+        if (update == null) return
         if (!Updater.canInstall(activity)) {
             Updater.openInstallSetting(activity)
             return
         }
         updating = true
         session.pause()
-        Updater.install(activity, u) { updating = false }
+        Updater.install(activity) { updating = false }
+    }
+
+    fun openBlocker() = Updater.openBlocker(activity)
+
+    fun closeReblock(open: Boolean) {
+        if (open) Updater.openBlocker(activity)
+        Updater.clearReblock(activity)
+        reblock = false
     }
 
     override fun beep() = sound.beep()
@@ -120,7 +129,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(statusBarStyle = bar, navigationBarStyle = bar)
         controller = Controller(this)
         setContent { App(controller) }
-        controller.checkUpdate(manual = false)  // 앱을 켤 때 한 번만
+    }
+
+    // 앱을 켜거나 다시 볼 때 새 버전 확인 (1분 안 반복은 건너뜀)
+    override fun onResume() {
+        super.onResume()
+        controller.checkUpdate(manual = false)
     }
 
     // 화면을 벗어나면 센서를 끈다

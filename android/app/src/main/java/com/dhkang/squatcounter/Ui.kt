@@ -114,14 +114,28 @@ fun App(c: Controller) {
                 title = { Text("새 버전 ${u.version}") },
                 text = {
                     Text(
-                        if (c.updating) "내려받는 중입니다…"
-                        else "지금 업데이트할까요? 운동 기록은 그대로 남습니다.\n처음 한 번은 '이 앱의 설치 허용'을 켠 뒤 다시 눌러 주세요."
+                        if (c.updating) "설치를 준비하는 중입니다…"
+                        else if (Updater.samsung) "운동 기록은 그대로 남습니다.\n\n① 자동 차단 끄기 → 뒤로\n② 설치\n③ 끝나고 자동 차단 다시 켜기\n\n처음 한 번은 '이 앱의 설치 허용'을 켠 뒤 ②를 다시 눌러 주세요."
+                        else "운동 기록은 그대로 남습니다.\n처음 한 번은 '이 앱의 설치 허용'을 켠 뒤 다시 눌러 주세요."
                     )
                 },
-                confirmButton = { TextButton({ c.installUpdate() }, enabled = !c.updating) { Text("업데이트") } },
+                confirmButton = {
+                    Row {
+                        if (Updater.samsung) TextButton({ c.openBlocker() }, enabled = !c.updating) { Text("① 차단 끄기") }
+                        TextButton({ c.installUpdate() }, enabled = !c.updating) { Text(if (Updater.samsung) "② 설치" else "업데이트") }
+                    }
+                },
                 dismissButton = { TextButton({ c.update = null }, enabled = !c.updating) { Text("나중에") } },
             )
         }
+
+        if (c.reblock && c.update == null) AlertDialog(
+            onDismissRequest = { c.closeReblock(false) },
+            title = { Text("업데이트 완료") },
+            text = { Text("③ 껐던 '보안 위험 자동 차단'을 다시 켜 주세요.") },
+            confirmButton = { TextButton({ c.closeReblock(true) }) { Text("설정 열기") } },
+            dismissButton = { TextButton({ c.closeReblock(false) }) { Text("닫기") } },
+        )
     }
 }
 

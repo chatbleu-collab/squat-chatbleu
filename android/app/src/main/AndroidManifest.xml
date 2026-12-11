@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- 횟수 진동 -->
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- GitHub에서 새 버전 확인·내려받기 -->
+    <!-- 구글 드라이브에서 새 버전 확인·내려받기 -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- 내려받은 새 버전 설치 (설치 전에 사용자가 직접 확인) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />

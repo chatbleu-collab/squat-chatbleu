@@ -72,10 +72,4 @@ class LogicTest {
         }
         assertEquals(1, n)
     }
-
-    @Test fun versionCompare() {
-        assertTrue(Updater.isNewer("1.0.1", "1.0.0"))
-        assertTrue(Updater.isNewer("1.10.0", "1.9.9"))
-        assertFalse(Updater.isNewer("1.0.0", "1.0.0"))
-    }
 }

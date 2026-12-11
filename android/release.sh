@@ -6,7 +6,9 @@ set -e
 cd "$(dirname "$0")"
 ID=1K1nDniRUaYIepG7rPJss9KMtPjbZ-FHb
 FILE=$(ls -d "$HOME"/Library/CloudStorage/GoogleDrive-*/"내 드라이브"/apk파일모음/운동카운터.apk)
-[ "$(xattr -p 'com.google.drivefs.item-id#S' "$FILE")" = "$ID" ] || { echo "드라이브 파일 ID가 다릅니다. 중단."; exit 1; }
+# 드라이브 앱의 목록에서 이 ID가 지우지 않은 '운동카운터.apk'인지 확인
+N=$(for db in "$HOME/Library/Application Support/Google/DriveFS"/*/metadata_sqlite_db; do sqlite3 "file:$db?mode=ro" "select count(*) from items where id='$ID' and local_title='운동카운터.apk' and trashed=0;"; done | head -1)
+[ "$N" = "1" ] || { echo "드라이브 파일 ID가 다릅니다. 중단."; exit 1; }
 pgrep -x "Google Drive" >/dev/null || open -g -a "Google Drive"
 ./gradlew testDebugUnitTest assembleRelease -q
 cp app/build/outputs/apk/release/app-release.apk "$FILE"
